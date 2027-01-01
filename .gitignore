@@ -1,0 +1,215 @@
+# ==============================================================================
+# Ras Hotel Guest TV (MATV) — Advanced Flutter & Multi-Platform .gitignore
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# Miscellaneous & OS
+# ------------------------------------------------------------------------------
+*.class
+*.log
+*.pyc
+*.pyo
+*.swp
+*.swo
+*.tmp
+*.bak
+*.orig
+*~
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+ehthumbs_vista.db
+Thumbs.db
+desktop.ini
+$RECYCLE.BIN/
+
+# Microsoft Office temporary / lock files (e.g. ~$Presentation Round 1.pptx)
+~$*
+*.~lock.*#
+
+# ------------------------------------------------------------------------------
+# IDEs & Editors
+# ------------------------------------------------------------------------------
+# IntelliJ / Android Studio
+*.iml
+*.ipr
+*.iws
+.idea/
+.gradle/
+local.properties
+
+# VS Code (ignore workspace junk, keep optional shared configs commented)
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+*.code-workspace
+
+# Xcode & macOS IDE
+*.pbxuser
+!default.pbxuser
+*.mode1v3
+!default.mode1v3
+*.mode2v3
+!default.mode2v3
+*.perspectivev3
+!default.perspectivev3
+xcuserdata/
+*.xccheckout
+*.moved-aside
+DerivedData/
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# Other editors
+.atom/
+.history/
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# ------------------------------------------------------------------------------
+# Flutter / Dart / Pub
+# ------------------------------------------------------------------------------
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+**/doc/api/
+**/ios/Flutter/.last_build_id
+build/
+/build/
+coverage/
+test/.test_coverage.dart
+
+# Symbolication & Obfuscation artifacts
+app.*.symbols
+app.*.map.json
+*.symbols
+
+# Generated Flutter / Build outputs
+*.apk
+*.aab
+*.aar
+*.ap_
+*.dex
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+*.so
+*.dylib
+*.exe
+*.dll
+
+# FVM (Flutter Version Management)
+.fvm/flutter_sdk
+.fvm/versions/
+
+# ------------------------------------------------------------------------------
+# Environment, Secrets & Signing Credentials (NEVER commit)
+# ------------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.env.local
+*.keystore
+*.jks
+key.properties
+android/key.properties
+*.p12
+*.pfx
+*.pem
+*.key
+*.crt
+*.mobileprovision
+google-services.json
+GoogleService-Info.plist
+firebase_options.dart.local
+secrets/
+*.secret
+
+# ------------------------------------------------------------------------------
+# Android / Gradle
+# ------------------------------------------------------------------------------
+android/.gradle/
+android/captures/
+android/gradlew
+android/gradlew.bat
+android/local.properties
+android/app/debug/
+android/app/profile/
+android/app/release/
+android/app/build/
+android/build/
+android/.cxx/
+android/.kotlin/
+*.hprof
+
+# ------------------------------------------------------------------------------
+# iOS / macOS / CocoaPods
+# ------------------------------------------------------------------------------
+ios/Pods/
+ios/.symlinks/
+ios/Flutter/Flutter.framework
+ios/Flutter/Flutter.podspec
+ios/Flutter/Generated.xcconfig
+ios/Flutter/ephemeral/
+ios/Runner.xcworkspace/xcuserdata/
+ios/Runner.xcodeproj/xcuserdata/
+ios/DerivedData/
+macos/Pods/
+macos/Flutter/ephemeral/
+macos/Flutter/GeneratedPluginRegistrant.swift
+macos/Runner.xcworkspace/xcuserdata/
+macos/Runner.xcodeproj/xcuserdata/
+
+# ------------------------------------------------------------------------------
+# Windows / Linux Desktop
+# ------------------------------------------------------------------------------
+windows/flutter/ephemeral/
+windows/build/
+linux/flutter/ephemeral/
+linux/build/
+*.sln.docstates
+*.suo
+*.user
+*.userosscache
+
+# ------------------------------------------------------------------------------
+# Web
+# ------------------------------------------------------------------------------
+web/.dart_tool/
+build/web/
+
+# ------------------------------------------------------------------------------
+# Local Databases, Caches & Runtime Data
+# ------------------------------------------------------------------------------
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.hive
+*.lock
+!pubspec.lock
+!ios/Podfile.lock
+!macos/Podfile.lock
+offline/
+logs/
+tmp/
+temp/
+*.crash
+
+# ------------------------------------------------------------------------------
+# Agent / Tooling Scratch
+# ------------------------------------------------------------------------------
+.agent/
+.agents/
+.cursor/
