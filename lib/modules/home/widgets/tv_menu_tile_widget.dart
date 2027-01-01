@@ -5,8 +5,7 @@ import 'package:matv_app/app/constants/font_style.constant.dart';
 import 'package:matv_app/core/entities/tv_menu_tile.dart';
 
 /// Commercial-grade animated TV launcher tile matching Slide 11.
-/// Supports D-pad focus ring (crisp white border + scale + ambient glow),
-/// mouse hover, touch tap, and unread notification badge (e.g., Messages "1").
+/// Uses adaptive focus ring and shadows for both Light (default) and Dark themes.
 class TvMenuTileWidget extends StatelessWidget {
   final TvMenuTile tile;
   final bool isFocused;
@@ -27,6 +26,7 @@ class TvMenuTileWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final borderRadius = kdTileRadius * scale;
     final focusScale = isFocused ? 1.045 : 1.0;
+    final dark = isDarkTheme(context);
 
     return MouseRegion(
       cursor: SystemMouseCursors.click,
@@ -57,26 +57,31 @@ class TvMenuTileWidget extends StatelessWidget {
                   borderRadius: BorderRadius.circular(borderRadius),
                   border: Border.all(
                     color: isFocused
-                        ? kcBorderFocus
-                        : Colors.white.withValues(alpha: 0.08),
+                        ? kcFocusRing(context)
+                        : Colors.white.withValues(alpha: dark ? 0.08 : 0.25),
                     width: isFocused ? kdTileFocusBorderWidth * scale : 1.0,
                   ),
                   boxShadow: [
                     if (isFocused) ...[
                       BoxShadow(
-                        color: tile.baseColor.withValues(alpha: 0.48),
+                        color: tile.baseColor
+                            .withValues(alpha: dark ? 0.48 : 0.40),
                         blurRadius: 28 * scale,
                         spreadRadius: 1.5 * scale,
-                        offset: Offset(0, 8 * scale),
+                        offset: Offset(0, 10 * scale),
                       ),
                       BoxShadow(
-                        color: Colors.white.withValues(alpha: 0.16),
-                        blurRadius: 12 * scale,
+                        color: dark
+                            ? Colors.white.withValues(alpha: 0.16)
+                            : const Color(0xFF0F172A).withValues(alpha: 0.12),
+                        blurRadius: 14 * scale,
                         spreadRadius: 0.5 * scale,
                       ),
                     ] else
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.30),
+                        color: dark
+                            ? Colors.black.withValues(alpha: 0.30)
+                            : const Color(0xFF0F172A).withValues(alpha: 0.10),
                         blurRadius: 16 * scale,
                         offset: Offset(0, 6 * scale),
                       ),
@@ -88,7 +93,7 @@ class TvMenuTileWidget extends StatelessWidget {
                   ),
                   child: Stack(
                     children: [
-                      // Subtle top specular highlight for luxury finish
+                      // Subtle top specular highlight
                       Positioned(
                         top: -32 * scale,
                         right: -24 * scale,
@@ -98,7 +103,7 @@ class TvMenuTileWidget extends StatelessWidget {
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             color: Colors.white.withValues(
-                              alpha: isFocused ? 0.14 : 0.08,
+                              alpha: isFocused ? 0.16 : 0.09,
                             ),
                           ),
                         ),
@@ -141,7 +146,7 @@ class TvMenuTileWidget extends StatelessWidget {
                                             context,
                                             scale: scale,
                                             color: tile.foregroundColor
-                                                .withValues(alpha: 0.80),
+                                                .withValues(alpha: 0.85),
                                           ),
                                           textAlign: TextAlign.center,
                                           maxLines: 1,
@@ -171,12 +176,12 @@ class TvMenuTileWidget extends StatelessWidget {
                       color: kcAlertRed,
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: kcTvBgCanvas,
+                        color: kcBgCanvas(context),
                         width: 2.5 * scale,
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: kcAlertRed.withValues(alpha: 0.50),
+                          color: kcAlertRed.withValues(alpha: 0.45),
                           blurRadius: 12 * scale,
                           offset: Offset(0, 3 * scale),
                         ),
@@ -204,7 +209,6 @@ class TvMenuTileWidget extends StatelessWidget {
   Widget _buildIcon(double scale) {
     final iconSize = 54 * scale;
 
-    // Give Hotel Guide the crisp circular info look matching Slide 11
     if (tile.type == TvMenuTileType.hotelGuide) {
       return Icon(
         Icons.info_outline_rounded,

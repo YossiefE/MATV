@@ -18,7 +18,7 @@ import 'package:stacked_services/stacked_services.dart';
 
 /// HomeViewModel following `cndroidPOS/lib/modules/home/viewModel/home_viewmodel.dart`.
 /// Manages D-pad remote focus, live clock display, static launcher tiles,
-/// announcements, and feature preview dialog actions.
+/// theme toggle (light default / dark), Amharic localization, and dialogs.
 class HomeViewModel extends BaseViewModel {
   final BuildContext context;
 
@@ -51,16 +51,19 @@ class HomeViewModel extends BaseViewModel {
   RoomInfo get room => context.read<AppStateProvider>().room;
 
   void setUp() {
-    _tiles = _guestTvService.fetchMenuTiles();
-    _announcements = _guestTvService.fetchAnnouncements();
+    _reloadLocalizedData();
     _focusedIndex = 0;
 
-    // Show exact Slide 11 reference time on initial frame, then optional live clock
     _clockLabel = AppConfig.defaultTimeLabel;
     _useStaticScreenshotClock = true;
 
     keyboardFocusNode.requestFocus();
     notifyListeners();
+  }
+
+  void _reloadLocalizedData() {
+    _tiles = _guestTvService.fetchMenuTiles();
+    _announcements = _guestTvService.fetchAnnouncements();
   }
 
   /// Toggles between the Slide 11 reference time (19:42) and the live device clock.
@@ -140,8 +143,15 @@ class HomeViewModel extends BaseViewModel {
     keyboardFocusNode.requestFocus();
   }
 
-  void onCycleLanguage() {
-    context.read<AppStateProvider>().cycleLanguage();
+  Future<void> onCycleLanguage() async {
+    await context.read<AppStateProvider>().cycleLanguage();
+    _reloadLocalizedData();
+    notifyListeners();
+  }
+
+  void onToggleTheme() {
+    context.read<AppStateProvider>().toggleTheme();
+    notifyListeners();
   }
 
   void onDispose() {

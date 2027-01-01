@@ -1,3 +1,5 @@
+import 'package:matv_app/modules/_common/extensions/string_tr_ext.dart';
+
 /// Represents room & device mapping metadata from the on-site Gateway.
 class RoomInfo {
   final String roomNumber;
@@ -14,5 +16,5 @@ class RoomInfo {
     this.isHeadendReady = true,
   });
 
-  String get roomLabel => 'Room $roomNumber';
+  String get roomLabel => 'room_label'.tr(args: [roomNumber]);
 }

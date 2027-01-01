@@ -15,4 +15,5 @@ class AppConfig {
       'Hotel announcements and front-desk messages appear here';
   static const String defaultTimeLabel = '19:42';
   static const String providerBrand = 'Red Cloud ICT Solutions';
+  static String langLocale = 'en';
 }

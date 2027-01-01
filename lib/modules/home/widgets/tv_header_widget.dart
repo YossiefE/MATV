@@ -3,19 +3,20 @@ import 'package:matv_app/app/constants/colors.constant.dart';
 import 'package:matv_app/app/constants/demention.constant.dart';
 import 'package:matv_app/app/constants/font_style.constant.dart';
 import 'package:matv_app/app/constants/icons.constant.dart';
-import 'package:matv_app/core/config/app.config.dart';
+import 'package:matv_app/modules/_common/extensions/string_tr_ext.dart';
 
-/// Top bar matching Slide 11:
-/// Left:  RAS HOTEL · HARAR (gold tracked header)
-/// Right: Gateway status dot | Room 101 · 19:42 | Language chip
+/// Top bar matching Slide 11, with theme toggle (Light default / Dark)
+/// and Amharic / English language switcher.
 class TvHeaderWidget extends StatelessWidget {
   final String roomLabel;
   final String timeLabel;
   final bool isGatewayOnline;
   final String languageCode;
+  final bool isDark;
   final double scale;
   final VoidCallback onToggleClock;
   final VoidCallback onCycleLanguage;
+  final VoidCallback onToggleTheme;
 
   const TvHeaderWidget({
     super.key,
@@ -23,13 +24,19 @@ class TvHeaderWidget extends StatelessWidget {
     required this.timeLabel,
     required this.isGatewayOnline,
     required this.languageCode,
+    required this.isDark,
     required this.scale,
     required this.onToggleClock,
     required this.onCycleLanguage,
+    required this.onToggleTheme,
   });
 
   @override
   Widget build(BuildContext context) {
+    final pillBg = isDark
+        ? kcTvBgSurface.withValues(alpha: 0.72)
+        : kcLightBgSurface.withValues(alpha: 0.90);
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
@@ -44,21 +51,25 @@ class TvHeaderWidget extends StatelessWidget {
         ),
         (12 * scale).width,
         Text(
-          AppConfig.hotelBrandHeader,
-          style: kfTvBrandHeader(context, scale: scale),
+          'hotel_brand_header'.tr(),
+          style: kfTvBrandHeader(
+            context,
+            scale: scale,
+            color: kcBrandHeaderColor(context),
+          ),
         ),
         const Spacer(),
 
-        // Subtle Gateway / Headend health pill
+        // Gateway / Headend health pill
         Container(
           padding: EdgeInsets.symmetric(
             horizontal: 12 * scale,
             vertical: 6 * scale,
           ),
           decoration: BoxDecoration(
-            color: kcTvBgSurface.withValues(alpha: 0.7),
+            color: pillBg,
             borderRadius: BorderRadius.circular(kdPillRadius),
-            border: Border.all(color: kcBorderSubtle),
+            border: Border.all(color: kcStrokeSubtle(context)),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -72,7 +83,7 @@ class TvHeaderWidget extends StatelessWidget {
                   boxShadow: [
                     BoxShadow(
                       color: (isGatewayOnline ? kcOnlineGreen : kcAlertRed)
-                          .withValues(alpha: 0.55),
+                          .withValues(alpha: 0.45),
                       blurRadius: 6,
                     ),
                   ],
@@ -80,21 +91,63 @@ class TvHeaderWidget extends StatelessWidget {
               ),
               (8 * scale).width,
               Text(
-                isGatewayOnline ? 'Connected' : 'Offline Mode',
+                isGatewayOnline
+                    ? 'status_connected'.tr()
+                    : 'status_offline'.tr(),
                 style: kfTvCaption(
                   context,
                   scale: scale * 0.92,
-                  color: kcTextSecondary,
+                  color: kcFgSecondary(context),
                   fontWeight: FontWeight.w600,
                 ),
               ),
             ],
           ),
         ),
-        (16 * scale).width,
+        (12 * scale).width,
 
-        // Language toggle badge (EN / አማ per System Design doc)
+        // Light / Dark theme toggle pill
         InkWell(
+          key: const Key('themeToggleButton'),
+          onTap: onToggleTheme,
+          borderRadius: BorderRadius.circular(kdPillRadius),
+          child: Container(
+            padding: EdgeInsets.symmetric(
+              horizontal: 11 * scale,
+              vertical: 6 * scale,
+            ),
+            decoration: BoxDecoration(
+              color: pillBg,
+              borderRadius: BorderRadius.circular(kdPillRadius),
+              border: Border.all(color: kcStrokeSubtle(context)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  isDark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
+                  size: 14 * scale,
+                  color: isDark ? kcBrandGoldLight : kcBrandGoldDark,
+                ),
+                (5 * scale).width,
+                Text(
+                  isDark ? 'theme_dark'.tr() : 'theme_light'.tr(),
+                  style: kfTvCaption(
+                    context,
+                    scale: scale * 0.92,
+                    color: kcFgPrimary(context),
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        (12 * scale).width,
+
+        // Language toggle badge (EN / አማ)
+        InkWell(
+          key: const Key('languageToggleButton'),
           onTap: onCycleLanguage,
           borderRadius: BorderRadius.circular(kdPillRadius),
           child: Container(
@@ -103,9 +156,9 @@ class TvHeaderWidget extends StatelessWidget {
               vertical: 6 * scale,
             ),
             decoration: BoxDecoration(
-              color: kcTvBgSurface.withValues(alpha: 0.7),
+              color: pillBg,
               borderRadius: BorderRadius.circular(kdPillRadius),
-              border: Border.all(color: kcBorderSubtle),
+              border: Border.all(color: kcStrokeSubtle(context)),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -113,7 +166,7 @@ class TvHeaderWidget extends StatelessWidget {
                 Icon(
                   AppIcons.kiLanguage,
                   size: 14 * scale,
-                  color: kcTextSecondary,
+                  color: kcFgSecondary(context),
                 ),
                 (5 * scale).width,
                 Text(
@@ -121,7 +174,7 @@ class TvHeaderWidget extends StatelessWidget {
                   style: kfTvCaption(
                     context,
                     scale: scale * 0.92,
-                    color: kcTextPrimary,
+                    color: kcFgPrimary(context),
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -148,7 +201,7 @@ class TvHeaderWidget extends StatelessWidget {
                   style: kfTvTopMeta(
                     context,
                     scale: scale,
-                    color: kcTextPrimary,
+                    color: kcFgPrimary(context),
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -159,7 +212,7 @@ class TvHeaderWidget extends StatelessWidget {
                     style: kfTvTopMeta(
                       context,
                       scale: scale,
-                      color: kcTextMuted,
+                      color: kcFgMuted(context),
                     ),
                   ),
                 ),
@@ -168,7 +221,7 @@ class TvHeaderWidget extends StatelessWidget {
                   style: kfTvTopMeta(
                     context,
                     scale: scale,
-                    color: kcTextPrimary,
+                    color: kcFgPrimary(context),
                     fontWeight: FontWeight.w700,
                   ),
                 ),

@@ -6,16 +6,16 @@ import 'package:matv_app/core/entities/announcement_item.dart';
 import 'package:matv_app/core/entities/guest_info.dart';
 import 'package:matv_app/core/entities/room_info.dart';
 import 'package:matv_app/core/entities/tv_menu_tile.dart';
+import 'package:matv_app/modules/_common/extensions/string_tr_ext.dart';
 
 /// Static data service structured identically to cndroidPOS service layer.
-/// In future phases, this service connects to the on-site Guest TV Gateway
-/// (never directly to CNET PMS, per architecture Slide 10).
+/// Strings resolve dynamically through `LocalizationService` (`en` / `am`).
 class GuestTvService {
   GuestInfo fetchCurrentGuest() {
-    return const GuestInfo(
+    return GuestInfo(
       displayName: AppConfig.defaultGuestName,
-      welcomeSubtitle: AppConfig.defaultWelcomeMessage,
-      languageCode: 'EN',
+      welcomeSubtitle: 'welcome_subtitle'.tr(),
+      languageCode: AppConfig.langLocale.toUpperCase(),
       isCheckedIn: true,
     );
   }
@@ -31,114 +31,114 @@ class GuestTvService {
   }
 
   List<TvMenuTile> fetchMenuTiles() {
-    return const [
+    return [
       TvMenuTile(
         type: TvMenuTileType.liveTv,
-        title: 'Live TV',
-        subtitle: '48 HD Channels',
+        title: 'tile_live_tv'.tr(),
+        subtitle: 'tile_live_tv_sub'.tr(),
         icon: AppIcons.kiLiveTv,
         baseColor: kcBrandGold,
-        gradientEndColor: Color(0xFFE08C0D),
+        gradientEndColor: const Color(0xFFE08C0D),
         foregroundColor: kcDarkIconOnGold,
-        sourceLabel: 'Hotel Headend (Dexin IP / SPTS)',
+        sourceLabel: 'source_live_tv'.tr(),
         previewItems: [
-          'Ch 1  ·  EBC News HD',
-          'Ch 2  ·  Fana TV',
-          'Ch 3  ·  EBS Entertainment',
-          'Ch 4  ·  BBC World News',
-          'Ch 5  ·  SuperSport Premier',
+          'preview_tv_1'.tr(),
+          'preview_tv_2'.tr(),
+          'preview_tv_3'.tr(),
+          'preview_tv_4'.tr(),
+          'preview_tv_5'.tr(),
         ],
       ),
       TvMenuTile(
         type: TvMenuTileType.hotelGuide,
-        title: 'Hotel guide',
-        subtitle: 'Info & Facilities',
+        title: 'tile_hotel_guide'.tr(),
+        subtitle: 'tile_hotel_guide_sub'.tr(),
         icon: AppIcons.kiHotelGuide,
         baseColor: kcBrandTeal,
-        gradientEndColor: Color(0xFF006D67),
+        gradientEndColor: const Color(0xFF006D67),
         foregroundColor: kcWhite,
-        sourceLabel: 'On-site Gateway Cache',
+        sourceLabel: 'source_hotel_guide'.tr(),
         previewItems: [
-          'Wi-Fi  ·  RasHotel-Guest',
-          'Breakfast  ·  06:30 – 10:00 (2nd Floor)',
-          'Checkout  ·  12:00 PM',
-          'Reception  ·  Dial 0',
-          'Harar Jugol Heritage Tours',
+          'preview_guide_1'.tr(),
+          'preview_guide_2'.tr(),
+          'preview_guide_3'.tr(),
+          'preview_guide_4'.tr(),
+          'preview_guide_5'.tr(),
         ],
       ),
       TvMenuTile(
         type: TvMenuTileType.restaurant,
-        title: 'Restaurant',
-        subtitle: 'Dining Menu',
+        title: 'tile_restaurant'.tr(),
+        subtitle: 'tile_restaurant_sub'.tr(),
         icon: AppIcons.kiRestaurant,
         baseColor: kcBrandPurple,
-        gradientEndColor: Color(0xFF5A2EC2),
+        gradientEndColor: const Color(0xFF5A2EC2),
         foregroundColor: kcWhite,
-        sourceLabel: 'CNET Menu (via Gateway)',
+        sourceLabel: 'source_restaurant'.tr(),
         previewItems: [
-          'Ras Signature Doro Wat',
-          'Harari Special Tibs',
-          'Fresh Mango & Avocado Juice',
-          'Traditional Ethiopian Coffee',
-          'Chef’s Grilled Tilapia',
+          'preview_rest_1'.tr(),
+          'preview_rest_2'.tr(),
+          'preview_rest_3'.tr(),
+          'preview_rest_4'.tr(),
+          'preview_rest_5'.tr(),
         ],
       ),
       TvMenuTile(
         type: TvMenuTileType.roomService,
-        title: 'Room service',
-        subtitle: 'Order to Room',
+        title: 'tile_room_service'.tr(),
+        subtitle: 'tile_room_service_sub'.tr(),
         icon: AppIcons.kiRoomService,
         baseColor: kcBrandPurple,
-        gradientEndColor: Color(0xFF5628BF),
+        gradientEndColor: const Color(0xFF5628BF),
         foregroundColor: kcWhite,
-        sourceLabel: 'Staff Order Queue (POS Sync)',
+        sourceLabel: 'source_room_service'.tr(),
         previewItems: [
-          '24/7 In-Room Dining Available',
-          'Express Breakfast Tray',
-          'Housekeeping & Extra Towels',
-          'Laundry & Pressing Request',
-          'Order status updates on TV',
+          'preview_rs_1'.tr(),
+          'preview_rs_2'.tr(),
+          'preview_rs_3'.tr(),
+          'preview_rs_4'.tr(),
+          'preview_rs_5'.tr(),
         ],
       ),
       TvMenuTile(
         type: TvMenuTileType.myBill,
-        title: 'My bill',
-        subtitle: 'Room Folio',
+        title: 'tile_my_bill'.tr(),
+        subtitle: 'tile_my_bill_sub'.tr(),
         icon: AppIcons.kiMyBill,
         baseColor: kcBrandSlate,
-        gradientEndColor: Color(0xFF475569),
+        gradientEndColor: const Color(0xFF475569),
         foregroundColor: kcWhite,
-        sourceLabel: 'CNET Folio (Read-only)',
+        sourceLabel: 'source_my_bill'.tr(),
         previewItems: [
-          'Room 101 charges only',
-          'Live balance synchronized at check-in',
-          'Express checkout request ready',
-          'Data clears automatically at checkout',
+          'preview_bill_1'.tr(),
+          'preview_bill_2'.tr(),
+          'preview_bill_3'.tr(),
+          'preview_bill_4'.tr(),
         ],
       ),
       TvMenuTile(
         type: TvMenuTileType.messages,
-        title: 'Messages',
-        subtitle: '1 New Message',
+        title: 'tile_messages'.tr(),
+        subtitle: 'tile_messages_sub'.tr(args: ['1']),
         icon: AppIcons.kiMessages,
         baseColor: kcBrandTeal,
-        gradientEndColor: Color(0xFF006D67),
+        gradientEndColor: const Color(0xFF006D67),
         foregroundColor: kcWhite,
         unreadCount: 1,
-        sourceLabel: 'Front Desk (CNET / Admin Panel)',
+        sourceLabel: 'source_messages'.tr(),
         previewItems: [
-          'Welcome Ms. Hana — Complimentary welcome coffee is available at the lobby lounge until 21:00.',
+          'preview_msg_1'.tr(),
         ],
       ),
     ];
   }
 
   List<AnnouncementItem> fetchAnnouncements() {
-    return const [
+    return [
       AnnouncementItem(
         id: 'ann-1',
-        message: AppConfig.defaultAnnouncement,
-        source: 'Front Desk',
+        message: 'announcement_default'.tr(),
+        source: 'front_desk_badge'.tr(),
       ),
     ];
   }

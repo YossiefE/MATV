@@ -4,11 +4,14 @@ import 'package:matv_app/app/app.dialogs.dart';
 import 'package:matv_app/app/app.locator.dart';
 import 'package:matv_app/app/state/app_state_provider.dart';
 import 'package:matv_app/main.dart';
+import 'package:matv_app/modules/_common/services/localization_service_service.dart';
 import 'package:provider/provider.dart';
 
 void main() {
   setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
     await setupLocator();
+    await locator<LocalizationService>().load(const Locale('en'));
     setupDialogUi();
   });
 
@@ -16,25 +19,28 @@ void main() {
     await locator.reset();
   });
 
-  testWidgets('Renders Slide 11 Ras Hotel Guest TV home screen',
+  testWidgets('Defaults to Light theme, renders Slide 11, and toggles Amharic/Dark',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(1280, 720);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
+    final appState = AppStateProvider();
+
     await tester.pumpWidget(
-      MultiProvider(
-        providers: [
-          ChangeNotifierProvider<AppStateProvider>(
-            create: (_) => AppStateProvider(),
-          ),
-        ],
+      ChangeNotifierProvider<AppStateProvider>.value(
+        value: appState,
         child: const MainApp(),
       ),
     );
     await tester.pumpAndSettle();
 
+    // Default theme is Light
+    expect(appState.themeMode, ThemeMode.light);
+    expect(appState.isDark, isFalse);
+
+    // English Slide 11 assertions
     expect(find.text('RAS HOTEL  ·  HARAR'), findsOneWidget);
     expect(find.text('Room 101'), findsOneWidget);
     expect(find.text('19:42'), findsOneWidget);
@@ -51,5 +57,22 @@ void main() {
       find.text('Hotel announcements and front-desk messages appear here'),
       findsOneWidget,
     );
+
+    // Toggle to Amharic
+    await tester.tap(find.byKey(const Key('languageToggleButton')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('ራስ ሆቴል  ·  ሐረር'), findsOneWidget);
+    expect(find.text('እንኳን ደህና መጡ፣ Ms. Hana'), findsOneWidget);
+    expect(find.text('ቀጥታ ቲቪ'), findsOneWidget);
+    expect(find.text('የሆቴል መመሪያ'), findsOneWidget);
+    expect(find.text('መልዕክቶች'), findsOneWidget);
+
+    // Toggle to Dark theme
+    await tester.tap(find.byKey(const Key('themeToggleButton')));
+    await tester.pumpAndSettle();
+
+    expect(appState.themeMode, ThemeMode.dark);
+    expect(appState.isDark, isTrue);
   });
 }

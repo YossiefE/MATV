@@ -1,5 +1,6 @@
 import 'package:matv_app/modules/_common/services/guest_tv_service.dart';
 import 'package:matv_app/modules/_common/services/local_storage_service.dart';
+import 'package:matv_app/modules/_common/services/localization_service_service.dart';
 import 'package:stacked_services/stacked_services.dart';
 import 'package:stacked_shared/stacked_shared.dart';
 
@@ -22,4 +23,5 @@ Future<void> setupLocator({
   // Guest TV domain services
   locator.registerLazySingleton(() => GuestTvService());
   locator.registerLazySingleton(() => LocalStorageService());
+  locator.registerLazySingleton(() => LocalizationService());
 }

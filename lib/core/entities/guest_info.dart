@@ -1,3 +1,5 @@
+import 'package:matv_app/modules/_common/extensions/string_tr_ext.dart';
+
 /// Represents the checked-in guest delivered by the CNET Guest TV Gateway.
 class GuestInfo {
   final String displayName;
@@ -14,6 +16,7 @@ class GuestInfo {
     this.checkInDate,
   });
 
-  String get greetingTitle =>
-      isCheckedIn ? 'Welcome, $displayName' : 'Welcome to Ras Hotel';
+  String get greetingTitle => isCheckedIn
+      ? 'welcome_guest'.tr(args: [displayName])
+      : 'welcome_default'.tr();
 }

@@ -3,11 +3,11 @@ import 'package:matv_app/app/constants/colors.constant.dart';
 import 'package:matv_app/app/constants/demention.constant.dart';
 import 'package:matv_app/app/constants/font_style.constant.dart';
 import 'package:matv_app/core/entities/tv_menu_tile.dart';
+import 'package:matv_app/modules/_common/extensions/string_tr_ext.dart';
 import 'package:stacked_services/stacked_services.dart';
 
-/// Luxury dark TV modal dialog displayed when a guest clicks / presses OK
-/// on one of the 6 launcher tiles. Demonstrates static preview data aligned
-/// with Slide 11 & the System Design Document.
+/// Hospitality TV modal dialog displayed when selecting a launcher tile.
+/// Adapts to Light (default) and Dark themes and uses `LocalizationService`.
 class TvFeatureDialog extends StatelessWidget {
   final DialogRequest request;
   final Function(DialogResponse) completer;
@@ -22,6 +22,7 @@ class TvFeatureDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final tile = request.data as TvMenuTile?;
     final scale = kdTvScale(context);
+    final dark = isDarkTheme(context);
 
     if (tile == null) {
       return const SizedBox.shrink();
@@ -37,20 +38,20 @@ class TvFeatureDialog extends StatelessWidget {
         constraints: BoxConstraints(maxWidth: 620 * scale),
         child: Container(
           decoration: BoxDecoration(
-            color: kcTvBgSurface,
+            color: kcBgSurface(context),
             borderRadius: BorderRadius.circular(24 * scale),
             border: Border.all(
-              color: tile.baseColor.withValues(alpha: 0.65),
+              color: tile.baseColor.withValues(alpha: dark ? 0.65 : 0.45),
               width: 1.5,
             ),
             boxShadow: [
               BoxShadow(
-                color: tile.baseColor.withValues(alpha: 0.18),
+                color: tile.baseColor.withValues(alpha: dark ? 0.18 : 0.12),
                 blurRadius: 48,
                 spreadRadius: 2,
               ),
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.55),
+                color: Colors.black.withValues(alpha: dark ? 0.55 : 0.14),
                 blurRadius: 40,
                 offset: const Offset(0, 18),
               ),
@@ -90,7 +91,7 @@ class TvFeatureDialog extends StatelessWidget {
                           style: kfTvHeroSubtitle(
                             context,
                             scale: scale,
-                            color: kcTextPrimary,
+                            color: kcFgPrimary(context),
                           ).copyWith(fontWeight: FontWeight.w800),
                         ),
                         (4 * scale).height,
@@ -99,7 +100,7 @@ class TvFeatureDialog extends StatelessWidget {
                           style: kfTvCaption(
                             context,
                             scale: scale,
-                            color: tile.baseColor,
+                            color: dark ? tile.baseColor : kcBrandGoldDark,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -110,7 +111,7 @@ class TvFeatureDialog extends StatelessWidget {
                     onPressed: () => completer(DialogResponse(confirmed: false)),
                     icon: Icon(
                       Icons.close_rounded,
-                      color: kcTextSecondary,
+                      color: kcFgSecondary(context),
                       size: 26 * scale,
                     ),
                   ),
@@ -143,7 +144,7 @@ class TvFeatureDialog extends StatelessWidget {
                           style: kfTvBannerText(
                             context,
                             scale: scale * 0.94,
-                            color: kcTextSecondary,
+                            color: kcFgSecondary(context),
                           ),
                         ),
                       ),
@@ -156,8 +157,12 @@ class TvFeatureDialog extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Static UI preview  ·  Slide 11',
-                    style: kfTvCaption(context, scale: scale),
+                    'dialog_preview_note'.tr(),
+                    style: kfTvCaption(
+                      context,
+                      scale: scale,
+                      color: kcFgMuted(context),
+                    ),
                   ),
                   FilledButton.icon(
                     onPressed: () => completer(DialogResponse(confirmed: true)),
@@ -174,7 +179,7 @@ class TvFeatureDialog extends StatelessWidget {
                     ),
                     icon: Icon(Icons.arrow_back_rounded, size: 18 * scale),
                     label: Text(
-                      'Back to Home',
+                      'dialog_back_home'.tr(),
                       style: kfTvCaption(
                         context,
                         scale: scale * 1.05,

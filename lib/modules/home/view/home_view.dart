@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:matv_app/app/constants/colors.constant.dart';
 import 'package:matv_app/app/constants/demention.constant.dart';
 import 'package:matv_app/app/state/app_state_provider.dart';
+import 'package:matv_app/modules/_common/extensions/string_tr_ext.dart';
 import 'package:matv_app/modules/home/viewModel/home_viewmodel.dart';
 import 'package:matv_app/modules/home/widgets/tv_announcement_banner_widget.dart';
 import 'package:matv_app/modules/home/widgets/tv_header_widget.dart';
@@ -12,7 +13,7 @@ import 'package:provider/provider.dart';
 import 'package:stacked/stacked.dart';
 
 /// Main Guest TV Home View implementing Slide 11 of Presentation Round 1.pptx.
-/// Built with Stacked MVVM matching `R:\Red\colab\cndroidPOS`.
+/// Supports **Light Theme (default)**, Dark Theme toggle, and live English / Amharic.
 class HomeView extends StackedView<HomeViewModel> {
   const HomeView({super.key});
 
@@ -37,6 +38,7 @@ class HomeView extends StackedView<HomeViewModel> {
     Widget? child,
   ) {
     final appState = context.watch<AppStateProvider>();
+    final dark = isDarkTheme(context);
     final scale = kdTvScale(context);
     final focusedAccent = viewModel.focusedTile?.baseColor ?? kcBrandGold;
     final screenWidth = kdScreenWidth(context);
@@ -47,7 +49,7 @@ class HomeView extends StackedView<HomeViewModel> {
       autofocus: true,
       onKeyEvent: (_, event) => viewModel.handleKeyEvent(event),
       child: Scaffold(
-        backgroundColor: kcTvBgDeep,
+        backgroundColor: kcBgDeep(context),
         body: AnimatedContainer(
           duration: const Duration(milliseconds: 500),
           curve: Curves.easeOutCubic,
@@ -56,11 +58,11 @@ class HomeView extends StackedView<HomeViewModel> {
               center: const Alignment(-0.75, -0.85),
               radius: 1.55,
               colors: [
-                focusedAccent.withValues(alpha: 0.14),
-                kcTvBgCanvas,
-                kcTvBgDeep,
+                focusedAccent.withValues(alpha: dark ? 0.14 : 0.11),
+                kcBgCanvas(context),
+                kcBgDeep(context),
               ],
-              stops: const [0.0, 0.45, 1.0],
+              stops: const [0.0, 0.48, 1.0],
             ),
           ),
           child: Stack(
@@ -77,7 +79,7 @@ class HomeView extends StackedView<HomeViewModel> {
                       shape: BoxShape.circle,
                       gradient: RadialGradient(
                         colors: [
-                          kcBrandTeal.withValues(alpha: 0.10),
+                          kcBrandTeal.withValues(alpha: dark ? 0.10 : 0.08),
                           Colors.transparent,
                         ],
                       ),
@@ -102,9 +104,11 @@ class HomeView extends StackedView<HomeViewModel> {
                         timeLabel: viewModel.clockLabel,
                         isGatewayOnline: appState.isGatewayConnected,
                         languageCode: appState.selectedLanguage,
+                        isDark: appState.isDark,
                         scale: scale,
                         onToggleClock: viewModel.toggleClockMode,
                         onCycleLanguage: viewModel.onCycleLanguage,
+                        onToggleTheme: viewModel.onToggleTheme,
                       ),
 
                       const Spacer(flex: 2),
@@ -112,7 +116,7 @@ class HomeView extends StackedView<HomeViewModel> {
                       // 2. Hero Welcome Section
                       TvWelcomeHeroWidget(
                         greetingTitle: appState.guest.greetingTitle,
-                        subtitle: appState.guest.welcomeSubtitle,
+                        subtitle: 'welcome_subtitle'.tr(),
                         scale: scale,
                       ),
 
@@ -151,7 +155,6 @@ class HomeView extends StackedView<HomeViewModel> {
                           ),
                         )
                       else
-                        // Compact fallback grid for narrow portrait previews
                         GridView.builder(
                           shrinkWrap: true,
                           physics: const NeverScrollableScrollPhysics(),
@@ -190,7 +193,7 @@ class HomeView extends StackedView<HomeViewModel> {
                       TvRemoteHintBar(
                         scale: scale,
                         focusedTileTitle:
-                            viewModel.focusedTile?.title ?? 'Live TV',
+                            viewModel.focusedTile?.title ?? 'tile_live_tv'.tr(),
                       ),
                     ],
                   ),
