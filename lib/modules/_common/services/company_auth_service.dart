@@ -14,6 +14,8 @@ class ServerAuthResult {
   final int? statusCode;
   final String message;
   final String? baseUrl;
+  final String? companyName;
+  final String? companyCity;
   final Map<String, dynamic>? initData;
 
   const ServerAuthResult({
@@ -23,7 +25,20 @@ class ServerAuthResult {
     this.deviceNotFound = false,
     this.statusCode,
     this.baseUrl,
+    this.companyName,
+    this.companyCity,
     this.initData,
+  });
+}
+
+/// Simple resolved company header profile.
+class CompanyProfile {
+  final String name;
+  final String city;
+
+  const CompanyProfile({
+    required this.name,
+    required this.city,
   });
 }
 
@@ -265,6 +280,13 @@ class CompanyAuthService {
           ? Map<String, dynamic>.from(deviceList.first as Map)
           : <String, dynamic>{};
 
+      // Fetch company name & city from backend records.
+      final companyProfile = await fetchCompanyProfile(
+        baseUrl: normalizedUrl,
+        deviceRecord: firstDevice,
+        timeout: timeout,
+      );
+
       // Best-effort fetch of optional KDS init data without blocking login.
       final initData = await _tryInitDevice(
         normalizedUrl: normalizedUrl,
@@ -276,6 +298,8 @@ class CompanyAuthService {
         success: true,
         statusCode: res.statusCode,
         baseUrl: normalizedUrl,
+        companyName: companyProfile.name,
+        companyCity: companyProfile.city,
         initData: {
           'device': firstDevice,
           if (initData != null) 'init': initData,
@@ -321,5 +345,124 @@ class CompanyAuthService {
       debugPrint('[CompanyAuth] initKds optional call failed: $e');
     }
     return null;
+  }
+
+  /// Resolves the authenticated company name and city from Red Cloud APIs:
+  /// 1. Device record fields (if present)
+  /// 2. `api/Consignee/dynamic?GslType=1` (company master record)
+  /// 3. `api/ConsigneeUnit/dynamic?id={consigneeUnit}` (branch / city)
+  /// Applies city rule:
+  /// - Exact city if returned by API
+  /// - `HARAR` if hotel/company name contains `ras` and no city exists
+  /// - Empty string otherwise
+  Future<CompanyProfile> fetchCompanyProfile({
+    required String baseUrl,
+    Map<String, dynamic>? deviceRecord,
+    Duration timeout = const Duration(seconds: 6),
+  }) async {
+    final normalizedUrl = LocalStorageService.normalizeServerUrl(baseUrl);
+    String name = '';
+    String city = '';
+
+    String pick(Map<String, dynamic> map, List<String> keys) {
+      for (final key in keys) {
+        final val = map[key]?.toString().trim() ?? '';
+        if (val.isNotEmpty && val.toLowerCase() != 'null') {
+          return val;
+        }
+      }
+      return '';
+    }
+
+    if (deviceRecord != null) {
+      name = pick(deviceRecord, [
+        'companyName',
+        'branchName',
+        'consigneeName',
+        'brandName',
+      ]);
+      city = pick(deviceRecord, ['city', 'branchCity', 'companyCity']);
+    }
+
+    // Query company master record (GslType=1 = Company in Red Cloud)
+    if (name.isEmpty || city.isEmpty) {
+      try {
+        final uri = Uri.parse(
+          '$normalizedUrl/${ApiConstants.consigneeDynamicEndpoint}?GslType=1',
+        );
+        final res = await http.get(uri, headers: _authHeaders).timeout(timeout);
+        if (res.statusCode >= 200 && res.statusCode < 300) {
+          final rows = _extractList(res.body);
+          if (rows.isNotEmpty) {
+            final row = rows.first;
+            if (name.isEmpty) {
+              name = pick(row, [
+                'tradeName',
+                'brandName',
+                'firstName',
+                'secondName',
+                'name',
+                'companyName',
+              ]);
+            }
+            if (city.isEmpty) {
+              city = pick(row, ['city', 'town', 'region', 'subCity']);
+            }
+          }
+        }
+      } catch (e) {
+        debugPrint('[CompanyAuth] Consignee dynamic lookup skipped: $e');
+      }
+    }
+
+    // Query branch unit if device has consigneeUnit ID
+    final consigneeUnitId =
+        int.tryParse(deviceRecord?['consigneeUnit']?.toString() ?? '') ?? 0;
+    if (consigneeUnitId > 0 && (name.isEmpty || city.isEmpty)) {
+      try {
+        final uri = Uri.parse(
+          '$normalizedUrl/${ApiConstants.consigneeUnitDynamicEndpoint}?id=$consigneeUnitId',
+        );
+        final res = await http.get(uri, headers: _authHeaders).timeout(timeout);
+        if (res.statusCode >= 200 && res.statusCode < 300) {
+          final rows = _extractList(res.body);
+          if (rows.isNotEmpty) {
+            final row = rows.first;
+            if (name.isEmpty) {
+              name = pick(row, ['name', 'description', 'abrivation']);
+            }
+            if (city.isEmpty) {
+              city = pick(row, ['city', 'town', 'region']);
+            }
+          }
+        }
+      } catch (e) {
+        debugPrint('[CompanyAuth] ConsigneeUnit dynamic lookup skipped: $e');
+      }
+    }
+
+    // Fallback city rule per user specification
+    if (city.isEmpty && name.toLowerCase().contains('ras')) {
+      city = 'HARAR';
+    }
+
+    return CompanyProfile(name: name, city: city);
+  }
+
+  List<Map<String, dynamic>> _extractList(String rawBody) {
+    try {
+      final decoded = jsonDecode(rawBody);
+      final List<dynamic> list = decoded is List
+          ? decoded
+          : (decoded is Map && decoded['data'] is List
+              ? decoded['data'] as List<dynamic>
+              : const []);
+      return list
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
   }
 }

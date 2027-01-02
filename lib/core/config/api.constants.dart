@@ -20,6 +20,10 @@ class ApiConstants {
   /// Default device preference ID matching `kds_v2` `AppConfig.PREFERENCE`.
   static const int devicePreference = 561;
 
+  /// Company / branch metadata endpoints.
+  static const String consigneeUnitDynamicEndpoint = 'api/ConsigneeUnit/dynamic';
+  static const String consigneeDynamicEndpoint = 'api/Consignee/dynamic';
+
   /// Fallback offline health endpoint.
   static const String healthEndpoint = 'health';
 

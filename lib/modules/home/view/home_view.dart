@@ -40,7 +40,7 @@ class HomeView extends StackedView<HomeViewModel> {
     final appState = context.watch<AppStateProvider>();
     final dark = isDarkTheme(context);
     final scale = kdTvScale(context);
-    final focusedAccent = viewModel.focusedTile?.baseColor ?? kcBrandGold;
+    final focusedAccent = viewModel.focusedAccentColor;
     final screenWidth = kdScreenWidth(context);
     final useSingleRow = screenWidth >= 760;
 
@@ -100,15 +100,20 @@ class HomeView extends StackedView<HomeViewModel> {
                     children: [
                       // 1. Top Header Bar
                       TvHeaderWidget(
+                        companyName: appState.resolvedCompanyName,
+                        companyCity: appState.resolvedCompanyCity,
                         roomLabel: appState.room.roomLabel,
                         timeLabel: viewModel.clockLabel,
                         isGatewayOnline: appState.isGatewayConnected,
                         languageCode: appState.selectedLanguage,
                         isDark: appState.isDark,
+                        isThemeFocused: viewModel.isThemeFocused,
+                        isLanguageFocused: viewModel.isLanguageFocused,
                         scale: scale,
-                        onToggleClock: viewModel.toggleClockMode,
                         onCycleLanguage: viewModel.onCycleLanguage,
                         onToggleTheme: viewModel.onToggleTheme,
+                        onHoverTheme: viewModel.focusThemeToggle,
+                        onHoverLanguage: viewModel.focusLanguageToggle,
                         onLogout: viewModel.onLogout,
                       ),
 
@@ -190,11 +195,13 @@ class HomeView extends StackedView<HomeViewModel> {
 
                       (18 * scale).height,
 
-                      // 5. Subtle TV Remote Hint Footer
+                      // 5. Interactive TV Remote Navigation Bar
                       TvRemoteHintBar(
                         scale: scale,
-                        focusedTileTitle:
-                            viewModel.focusedTile?.title ?? 'tile_live_tv'.tr(),
+                        focusedActionLabel: viewModel.focusedActionLabel,
+                        onNavigateLeft: viewModel.moveFocusLeft,
+                        onNavigateRight: viewModel.moveFocusRight,
+                        onActivate: viewModel.activateFocused,
                       ),
                     ],
                   ),

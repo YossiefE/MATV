@@ -27,4 +27,6 @@ class AppConfig {
   static const String kspDeviceImei = 'spDeviceImei';
   static const String kspSelectedLanguage = 'spSelectedLanguage';
   static const String kspThemeMode = 'spThemeMode';
+  static const String kspCompanyName = 'spCompanyName';
+  static const String kspCompanyCity = 'spCompanyCity';
 }

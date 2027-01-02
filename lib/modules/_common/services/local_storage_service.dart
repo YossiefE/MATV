@@ -68,11 +68,29 @@ class LocalStorageService {
     await _prefs?.setString(AppConfig.kspServerBaseUrl, normalizedUrl);
   }
 
-  /// Clears stored server IP, port, and base URL (invoked on logout).
+  /// Clears stored server IP, port, base URL, and company profile (invoked on logout).
   Future<void> clearServerConfig() async {
     await _prefs?.remove(AppConfig.kspServerIp);
     await _prefs?.remove(AppConfig.kspServerPort);
     await _prefs?.remove(AppConfig.kspServerBaseUrl);
+    await _prefs?.remove(AppConfig.kspCompanyName);
+    await _prefs?.remove(AppConfig.kspCompanyCity);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Authenticated Company Profile (Name & City)
+  // ---------------------------------------------------------------------------
+
+  String? get companyName => _prefs?.getString(AppConfig.kspCompanyName);
+
+  String? get companyCity => _prefs?.getString(AppConfig.kspCompanyCity);
+
+  Future<void> saveCompanyProfile({
+    required String name,
+    required String city,
+  }) async {
+    await _prefs?.setString(AppConfig.kspCompanyName, name.trim());
+    await _prefs?.setString(AppConfig.kspCompanyCity, city.trim());
   }
 
   // ---------------------------------------------------------------------------

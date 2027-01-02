@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:matv_app/app/app.locator.dart';
+import 'package:matv_app/core/config/app.config.dart';
 import 'package:matv_app/core/entities/guest_info.dart';
 import 'package:matv_app/core/entities/room_info.dart';
 import 'package:matv_app/modules/_common/services/guest_tv_service.dart';
@@ -23,6 +24,8 @@ class AppStateProvider with ChangeNotifier {
   String? _serverPort;
   String? _serverBaseUrl;
   String _deviceImei = '';
+  String _companyName = '';
+  String _companyCity = '';
   Map<String, dynamic>? _companyInitData;
 
   /// Default theme is Light (user requirement).
@@ -40,6 +43,8 @@ class AppStateProvider with ChangeNotifier {
       _serverPort = _localStorageService.serverPort;
       _serverBaseUrl = _localStorageService.baseUrl;
     }
+    _companyName = _localStorageService.companyName ?? '';
+    _companyCity = _localStorageService.companyCity ?? '';
     _deviceImei = _localStorageService.deviceImei ?? '';
   }
 
@@ -51,11 +56,29 @@ class AppStateProvider with ChangeNotifier {
   String? get serverPort => _serverPort;
   String? get serverBaseUrl => _serverBaseUrl;
   String get deviceImei => _deviceImei;
+  String get companyName => _companyName;
+  String get companyCity => _companyCity;
   Map<String, dynamic>? get companyInitData => _companyInitData;
   bool get isServerConfigured =>
       (_serverIp?.isNotEmpty ?? false) &&
       (_serverPort?.isNotEmpty ?? false) &&
       (_serverBaseUrl?.isNotEmpty ?? false);
+
+  /// Dynamic header title built from authenticated company name & city.
+  /// - Uses exact city when returned by API.
+  /// - Uses "HARAR" if the hotel is Ras Hotel and no city was returned.
+  /// - Otherwise omits city cleanly.
+  String get resolvedCompanyName =>
+      _companyName.trim().isNotEmpty ? _companyName.trim() : '';
+
+  String get resolvedCompanyCity {
+    final trimmedCity = _companyCity.trim();
+    if (trimmedCity.isNotEmpty) return trimmedCity;
+    if (_companyName.toLowerCase().contains('ras')) {
+      return AppConfig.hotelCity;
+    }
+    return '';
+  }
 
   ThemeMode get themeMode => _themeMode;
   bool get isDark => _themeMode == ThemeMode.dark;
@@ -68,6 +91,8 @@ class AppStateProvider with ChangeNotifier {
     required String port,
     required String baseUrl,
     String? imei,
+    String? companyName,
+    String? companyCity,
     Map<String, dynamic>? initData,
   }) {
     _serverIp = ip;
@@ -76,9 +101,27 @@ class AppStateProvider with ChangeNotifier {
     if (imei != null && imei.isNotEmpty) {
       _deviceImei = imei;
     }
+    if (companyName != null) {
+      _companyName = companyName.trim();
+    }
+    if (companyCity != null) {
+      _companyCity = companyCity.trim();
+    }
     if (initData != null) {
       _companyInitData = initData;
     }
+    notifyListeners();
+  }
+
+  void setCompanyProfile({
+    required String name,
+    required String city,
+  }) {
+    final trimmedName = name.trim();
+    final trimmedCity = city.trim();
+    if (_companyName == trimmedName && _companyCity == trimmedCity) return;
+    _companyName = trimmedName;
+    _companyCity = trimmedCity;
     notifyListeners();
   }
 
@@ -92,6 +135,8 @@ class AppStateProvider with ChangeNotifier {
     _serverIp = null;
     _serverPort = null;
     _serverBaseUrl = null;
+    _companyName = '';
+    _companyCity = '';
     _companyInitData = null;
     _isGatewayConnected = false;
     notifyListeners();

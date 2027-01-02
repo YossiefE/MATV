@@ -238,6 +238,10 @@ class ServerConfigViewModel extends BaseViewModel {
         port: cleanPort,
         baseUrl: baseUrl,
       );
+      await _localStorageService.saveCompanyProfile(
+        name: result.companyName ?? '',
+        city: result.companyCity ?? '',
+      );
       _companyAuthService.setBaseUrl(baseUrl);
 
       if (context.mounted) {
@@ -247,6 +251,8 @@ class ServerConfigViewModel extends BaseViewModel {
           port: cleanPort,
           baseUrl: baseUrl,
           imei: _imei,
+          companyName: result.companyName ?? '',
+          companyCity: result.companyCity ?? '',
           initData: result.initData,
         );
         appState.setGatewayConnected(true);

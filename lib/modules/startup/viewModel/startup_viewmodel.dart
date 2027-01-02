@@ -44,6 +44,8 @@ class StartupViewModel extends BaseViewModel {
         final ip = _localStorageService.serverIp!;
         final port = _localStorageService.serverPort!;
         final baseUrl = _localStorageService.baseUrl!;
+        final companyName = _localStorageService.companyName ?? '';
+        final companyCity = _localStorageService.companyCity ?? '';
 
         _companyAuthService.setBaseUrl(baseUrl);
         appState.setServerConfig(
@@ -51,6 +53,8 @@ class StartupViewModel extends BaseViewModel {
           port: port,
           baseUrl: baseUrl,
           imei: imei,
+          companyName: companyName,
+          companyCity: companyCity,
         );
         appState.setGatewayConnected(true);
 
