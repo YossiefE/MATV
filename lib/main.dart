@@ -54,7 +54,7 @@ class MainApp extends StatelessWidget {
       title: AppConfig.appName,
       locale: appState.currentLocale,
       debugShowCheckedModeBanner: false,
-      initialRoute: Routes.homeView,
+      initialRoute: Routes.startupView,
       onGenerateRoute: StackedRouter().onGenerateRoute,
       navigatorKey: StackedService.navigatorKey,
       localizationsDelegates: const [

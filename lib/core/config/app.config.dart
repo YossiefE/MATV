@@ -16,4 +16,15 @@ class AppConfig {
   static const String defaultTimeLabel = '19:42';
   static const String providerBrand = 'Red Cloud ICT Solutions';
   static String langLocale = 'en';
+
+  /// Debug fallback IMEI matching `/lib/app/config/AppConfig.dart`.
+  static const String testDeviceImei = 'e8e4de1ac096876c';
+
+  /// SharedPreferences keys mirroring `kds_v2`.
+  static const String kspServerBaseUrl = 'spServerBaseUrl';
+  static const String kspServerIp = 'spServerIp';
+  static const String kspServerPort = 'spServerPort';
+  static const String kspDeviceImei = 'spDeviceImei';
+  static const String kspSelectedLanguage = 'spSelectedLanguage';
+  static const String kspThemeMode = 'spThemeMode';
 }

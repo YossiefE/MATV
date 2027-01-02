@@ -109,6 +109,7 @@ class HomeView extends StackedView<HomeViewModel> {
                         onToggleClock: viewModel.toggleClockMode,
                         onCycleLanguage: viewModel.onCycleLanguage,
                         onToggleTheme: viewModel.onToggleTheme,
+                        onLogout: viewModel.onLogout,
                       ),
 
                       const Spacer(flex: 2),

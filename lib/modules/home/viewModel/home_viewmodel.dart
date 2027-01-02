@@ -5,13 +5,17 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:matv_app/app/app.dialogs.dart';
 import 'package:matv_app/app/app.locator.dart';
+import 'package:matv_app/app/app.router.dart';
 import 'package:matv_app/app/state/app_state_provider.dart';
 import 'package:matv_app/core/config/app.config.dart';
 import 'package:matv_app/core/entities/announcement_item.dart';
 import 'package:matv_app/core/entities/guest_info.dart';
 import 'package:matv_app/core/entities/room_info.dart';
 import 'package:matv_app/core/entities/tv_menu_tile.dart';
+import 'package:matv_app/modules/_common/extensions/string_tr_ext.dart';
+import 'package:matv_app/modules/_common/services/company_auth_service.dart';
 import 'package:matv_app/modules/_common/services/guest_tv_service.dart';
+import 'package:matv_app/modules/_common/services/local_storage_service.dart';
 import 'package:provider/provider.dart';
 import 'package:stacked/stacked.dart';
 import 'package:stacked_services/stacked_services.dart';
@@ -26,6 +30,9 @@ class HomeViewModel extends BaseViewModel {
 
   final _guestTvService = locator<GuestTvService>();
   final _dialogService = locator<DialogService>();
+  final _localStorageService = locator<LocalStorageService>();
+  final _companyAuthService = locator<CompanyAuthService>();
+  final _navigationService = locator<NavigationService>();
 
   final FocusNode keyboardFocusNode = FocusNode();
 
@@ -152,6 +159,32 @@ class HomeViewModel extends BaseViewModel {
   void onToggleTheme() {
     context.read<AppStateProvider>().toggleTheme();
     notifyListeners();
+  }
+
+  /// Clears stored company server IP/port/baseUrl and redirects back to
+  /// [Routes.serverConfigView] for re-authentication.
+  Future<void> onLogout() async {
+    final res = await _dialogService.showConfirmationDialog(
+      title: 'logout_confirm_title'.tr(),
+      description: 'logout_confirm_body'.tr(),
+      confirmationTitle: 'logout_label'.tr(),
+      cancelTitle: 'logout_cancel'.tr(),
+      barrierDismissible: true,
+    );
+
+    if (res?.confirmed != true) {
+      keyboardFocusNode.requestFocus();
+      return;
+    }
+
+    await _localStorageService.clearServerConfig();
+    _companyAuthService.clearBaseUrl();
+
+    if (context.mounted) {
+      context.read<AppStateProvider>().clearServerConfig();
+    }
+
+    await _navigationService.pushNamedAndRemoveUntil(Routes.serverConfigView);
   }
 
   void onDispose() {

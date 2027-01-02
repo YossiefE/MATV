@@ -17,23 +17,85 @@ class AppStateProvider with ChangeNotifier {
   late RoomInfo _room;
   bool _isGatewayConnected = true;
 
+  // Company server auth state (hydrated from LocalStorageService on startup,
+  // cleared on logout).
+  String? _serverIp;
+  String? _serverPort;
+  String? _serverBaseUrl;
+  String _deviceImei = '';
+  Map<String, dynamic>? _companyInitData;
+
   /// Default theme is Light (user requirement).
   ThemeMode _themeMode = ThemeMode.light;
 
   AppStateProvider() {
     _guest = _guestTvService.fetchCurrentGuest();
     _room = _guestTvService.fetchRoomInfo();
+    _hydrateFromStorage();
+  }
+
+  void _hydrateFromStorage() {
+    if (_localStorageService.hasServerConfig) {
+      _serverIp = _localStorageService.serverIp;
+      _serverPort = _localStorageService.serverPort;
+      _serverBaseUrl = _localStorageService.baseUrl;
+    }
+    _deviceImei = _localStorageService.deviceImei ?? '';
   }
 
   GuestInfo get guest => _guest;
   RoomInfo get room => _room;
   bool get isGatewayConnected => _isGatewayConnected;
 
+  String? get serverIp => _serverIp;
+  String? get serverPort => _serverPort;
+  String? get serverBaseUrl => _serverBaseUrl;
+  String get deviceImei => _deviceImei;
+  Map<String, dynamic>? get companyInitData => _companyInitData;
+  bool get isServerConfigured =>
+      (_serverIp?.isNotEmpty ?? false) &&
+      (_serverPort?.isNotEmpty ?? false) &&
+      (_serverBaseUrl?.isNotEmpty ?? false);
+
   ThemeMode get themeMode => _themeMode;
   bool get isDark => _themeMode == ThemeMode.dark;
 
   Locale get currentLocale => _localizationService.currentLocale;
   String get selectedLanguage => _localizationService.currentLangShort;
+
+  void setServerConfig({
+    required String ip,
+    required String port,
+    required String baseUrl,
+    String? imei,
+    Map<String, dynamic>? initData,
+  }) {
+    _serverIp = ip;
+    _serverPort = port;
+    _serverBaseUrl = baseUrl;
+    if (imei != null && imei.isNotEmpty) {
+      _deviceImei = imei;
+    }
+    if (initData != null) {
+      _companyInitData = initData;
+    }
+    notifyListeners();
+  }
+
+  void setDeviceImei(String imei) {
+    if (_deviceImei == imei) return;
+    _deviceImei = imei;
+    notifyListeners();
+  }
+
+  void clearServerConfig() {
+    _serverIp = null;
+    _serverPort = null;
+    _serverBaseUrl = null;
+    _companyInitData = null;
+    _isGatewayConnected = false;
+    notifyListeners();
+  }
 
   void updateGuest(GuestInfo guest) {
     _guest = guest;

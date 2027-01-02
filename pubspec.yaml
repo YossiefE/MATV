@@ -23,6 +23,9 @@ dependencies:
   provider: ^6.1.6
   google_fonts: ^8.1.0
   intl: ^0.20.2
+  shared_preferences: ^2.5.3
+  http: ^1.5.0
+  device_info_plus: ^12.2.0
 
 dev_dependencies:
   flutter_launcher_icons: ^0.14.4

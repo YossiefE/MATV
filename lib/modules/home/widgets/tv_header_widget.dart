@@ -17,6 +17,7 @@ class TvHeaderWidget extends StatelessWidget {
   final VoidCallback onToggleClock;
   final VoidCallback onCycleLanguage;
   final VoidCallback onToggleTheme;
+  final VoidCallback? onLogout;
 
   const TvHeaderWidget({
     super.key,
@@ -29,6 +30,7 @@ class TvHeaderWidget extends StatelessWidget {
     required this.onToggleClock,
     required this.onCycleLanguage,
     required this.onToggleTheme,
+    this.onLogout,
   });
 
   @override
@@ -229,6 +231,50 @@ class TvHeaderWidget extends StatelessWidget {
             ),
           ),
         ),
+        if (onLogout != null) ...[
+          (12 * scale).width,
+          InkWell(
+            key: const Key('logoutButton'),
+            onTap: onLogout,
+            borderRadius: BorderRadius.circular(kdPillRadius),
+            child: Tooltip(
+              message: 'logout_label'.tr(),
+              child: Container(
+                padding: EdgeInsets.symmetric(
+                  horizontal: 10 * scale,
+                  vertical: 6 * scale,
+                ),
+                decoration: BoxDecoration(
+                  color: kcAlertRed.withValues(alpha: isDark ? 0.16 : 0.08),
+                  borderRadius: BorderRadius.circular(kdPillRadius),
+                  border: Border.all(
+                    color: kcAlertRed.withValues(alpha: 0.30),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.logout_rounded,
+                      size: 14 * scale,
+                      color: kcAlertRed,
+                    ),
+                    (5 * scale).width,
+                    Text(
+                      'logout_label'.tr(),
+                      style: kfTvCaption(
+                        context,
+                        scale: scale * 0.92,
+                        color: kcAlertRed,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }
