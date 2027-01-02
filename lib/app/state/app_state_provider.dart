@@ -6,7 +6,7 @@ import 'package:matv_app/modules/_common/services/guest_tv_service.dart';
 import 'package:matv_app/modules/_common/services/local_storage_service.dart';
 import 'package:matv_app/modules/_common/services/localization_service_service.dart';
 
-/// App-level state provider following `cndroidPOS/lib/app/state/app_state_provider.dart`.
+/// App-level state provider following `lib/app/state/app_state_provider.dart`.
 /// Defaults to **ThemeMode.light** and manages live English / Amharic locale switching.
 class AppStateProvider with ChangeNotifier {
   final _guestTvService = locator<GuestTvService>();
