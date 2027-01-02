@@ -10,6 +10,7 @@ import 'package:matv_app/modules/_common/services/local_storage_service.dart';
 class ServerAuthResult {
   final bool success;
   final bool isUnauthorized;
+  final bool deviceNotFound;
   final int? statusCode;
   final String message;
   final String? baseUrl;
@@ -19,6 +20,7 @@ class ServerAuthResult {
     required this.success,
     required this.message,
     this.isUnauthorized = false,
+    this.deviceNotFound = false,
     this.statusCode,
     this.baseUrl,
     this.initData,
@@ -26,10 +28,11 @@ class ServerAuthResult {
 }
 
 /// Company API authentication & server verification service.
-/// Ports the exact auth header and probe sequence from `kds_v2`:
+/// Ports the exact auth header, probe sequence, and device IMEI DB check from `kds_v2`:
 /// 1. `GET {baseUrl}/api/CommonLibrary/server-time` with `x-api-key`
 /// 2. `GET {baseUrl}` root endpoint check (fallback)
-/// 3. `GET {baseUrl}/api/KDS/initKds?imei={imei}&oldOrderIds=-1` (best-effort device init)
+/// 3. `GET {baseUrl}/api/Device/dynamic?DeviceValue={imei}&Preference=561`
+///    (verifies the device IMEI exists in the company database before saving)
 class CompanyAuthService {
   String _baseUrl = '';
 
@@ -51,12 +54,15 @@ class CompanyAuthService {
         ...ApiConstants.MAIN_API_AUTH_HEADER,
       };
 
-  /// Verifies reachability and API key authentication for the given [baseUrl]
-  /// and optional [imei]. Never throws — always returns a [ServerAuthResult].
+  /// Verifies reachability and API key authentication for [baseUrl].
+  /// When [requireDeviceRegistered] is `true` (used when saving / pressing Start),
+  /// it also checks the database via `api/Device/dynamic` and fails with
+  /// [ServerAuthResult.deviceNotFound] if the [imei] is not registered.
   Future<ServerAuthResult> authenticateServer({
     required String baseUrl,
     required String imei,
     String? displayLabel,
+    bool requireDeviceRegistered = true,
     Duration timeout = const Duration(seconds: 7),
   }) async {
     final normalizedUrl = LocalStorageService.normalizeServerUrl(baseUrl);
@@ -69,6 +75,9 @@ class CompanyAuthService {
       );
     }
 
+    bool serverReachable = false;
+    String connectedMessage = 'Connected to Red Cloud API at $label';
+
     // 1. Primary check: Red Cloud Main API server-time endpoint
     try {
       final res = await http
@@ -79,21 +88,8 @@ class CompanyAuthService {
           .timeout(timeout);
 
       if (res.statusCode >= 200 && res.statusCode < 300) {
-        final initData = await _tryInitDevice(
-          normalizedUrl: normalizedUrl,
-          imei: imei,
-          timeout: timeout,
-        );
-        return ServerAuthResult(
-          success: true,
-          statusCode: res.statusCode,
-          baseUrl: normalizedUrl,
-          initData: initData,
-          message: 'Connected to Red Cloud API at $label',
-        );
-      }
-
-      if (res.statusCode == 401 || res.statusCode == 403) {
+        serverReachable = true;
+      } else if (res.statusCode == 401 || res.statusCode == 403) {
         return ServerAuthResult(
           success: false,
           isUnauthorized: true,
@@ -101,11 +97,11 @@ class CompanyAuthService {
           baseUrl: normalizedUrl,
           message: 'Authentication failed (HTTP ${res.statusCode}) at $label.',
         );
+      } else {
+        debugPrint(
+          '[CompanyAuth] server-time returned HTTP ${res.statusCode} for $label',
+        );
       }
-
-      debugPrint(
-        '[CompanyAuth] server-time returned HTTP ${res.statusCode} for $label',
-      );
     } on TimeoutException {
       debugPrint('[CompanyAuth] server-time timed out for $label');
     } catch (e) {
@@ -113,28 +109,118 @@ class CompanyAuthService {
     }
 
     // 2. Fallback: root API endpoint (matches kds_v2 QueueServerConfigViewModel)
-    try {
-      final res = await http
-          .get(Uri.parse(normalizedUrl), headers: _authHeaders)
-          .timeout(timeout);
+    if (!serverReachable) {
+      try {
+        final res = await http
+            .get(Uri.parse(normalizedUrl), headers: _authHeaders)
+            .timeout(timeout);
 
-      if (res.statusCode >= 200 && res.statusCode < 300) {
-        String message = 'Connected to server at $label';
-        try {
-          final body = jsonDecode(res.body);
-          if (body is Map && body['message'] != null) {
-            message = body['message'].toString();
+        if (res.statusCode >= 200 && res.statusCode < 300) {
+          serverReachable = true;
+          connectedMessage = 'Connected to server at $label';
+          try {
+            final body = jsonDecode(res.body);
+            if (body is Map && body['message'] != null) {
+              connectedMessage = body['message'].toString();
+            }
+          } catch (_) {
+            // Non-JSON 2xx still indicates a live server.
           }
-        } catch (_) {
-          // Non-JSON 2xx still indicates a live server.
+        } else if (res.statusCode == 401 || res.statusCode == 403) {
+          return ServerAuthResult(
+            success: false,
+            isUnauthorized: true,
+            statusCode: res.statusCode,
+            baseUrl: normalizedUrl,
+            message:
+                'Authentication failed (HTTP ${res.statusCode}) at $label.',
+          );
+        } else {
+          return ServerAuthResult(
+            success: false,
+            statusCode: res.statusCode,
+            baseUrl: normalizedUrl,
+            message: 'Server returned HTTP ${res.statusCode} at $label.',
+          );
         }
-        return ServerAuthResult(
-          success: true,
-          statusCode: res.statusCode,
-          baseUrl: normalizedUrl,
-          message: message,
-        );
+      } on TimeoutException {
+        debugPrint('[CompanyAuth] root probe timed out for $label');
+      } catch (e) {
+        debugPrint('[CompanyAuth] root probe failed: $e');
       }
+    }
+
+    // 3. Fallback: /health endpoint (matches kds_v2 offline server probe)
+    if (!serverReachable) {
+      try {
+        final res = await http
+            .get(
+              Uri.parse('$normalizedUrl/${ApiConstants.healthEndpoint}'),
+              headers: _authHeaders,
+            )
+            .timeout(const Duration(seconds: 5));
+
+        if (res.statusCode >= 200 && res.statusCode < 300) {
+          serverReachable = true;
+          connectedMessage = 'Connected to local server at $label';
+        }
+      } catch (e) {
+        debugPrint('[CompanyAuth] health probe failed: $e');
+      }
+    }
+
+    if (!serverReachable) {
+      return ServerAuthResult(
+        success: false,
+        baseUrl: normalizedUrl,
+        message:
+            'Could not reach $label. Verify the IP, port, and network connection.',
+      );
+    }
+
+    // 4. Verify device IMEI exists in database (exact kds_v2 Device/dynamic check)
+    if (!requireDeviceRegistered) {
+      return ServerAuthResult(
+        success: true,
+        statusCode: 200,
+        baseUrl: normalizedUrl,
+        message: connectedMessage,
+      );
+    }
+
+    return verifyDeviceImeiExists(
+      baseUrl: normalizedUrl,
+      imei: imei,
+      timeout: timeout,
+    );
+  }
+
+  /// Checks whether [imei] exists in the database via:
+  /// `GET {baseUrl}/api/Device/dynamic?DeviceValue={imei}&Preference=561`
+  Future<ServerAuthResult> verifyDeviceImeiExists({
+    required String baseUrl,
+    required String imei,
+    Duration timeout = const Duration(seconds: 8),
+  }) async {
+    final normalizedUrl = LocalStorageService.normalizeServerUrl(baseUrl);
+    final trimmedImei = imei.trim();
+
+    if (trimmedImei.isEmpty) {
+      return ServerAuthResult(
+        success: false,
+        deviceNotFound: true,
+        baseUrl: normalizedUrl,
+        message: 'Device is not found. Missing device IMEI.',
+      );
+    }
+
+    try {
+      final uri = Uri.parse(
+        '$normalizedUrl/${ApiConstants.deviceDynamicEndpoint}'
+        '?DeviceValue=${Uri.encodeQueryComponent(trimmedImei)}'
+        '&Preference=${ApiConstants.devicePreference}',
+      );
+      final res = await http.get(uri, headers: _authHeaders).timeout(timeout);
 
       if (res.statusCode == 401 || res.statusCode == 403) {
         return ServerAuthResult(
@@ -142,49 +228,74 @@ class CompanyAuthService {
           isUnauthorized: true,
           statusCode: res.statusCode,
           baseUrl: normalizedUrl,
-          message: 'Authentication failed (HTTP ${res.statusCode}) at $label.',
+          message:
+              'Authentication failed (HTTP ${res.statusCode}) while checking device.',
         );
       }
 
-      return ServerAuthResult(
-        success: false,
-        statusCode: res.statusCode,
-        baseUrl: normalizedUrl,
-        message: 'Server returned HTTP ${res.statusCode} at $label.',
-      );
-    } on TimeoutException {
-      debugPrint('[CompanyAuth] root probe timed out for $label');
-    } catch (e) {
-      debugPrint('[CompanyAuth] root probe failed: $e');
-    }
-
-    // 3. Fallback: /health endpoint (matches kds_v2 offline server probe)
-    try {
-      final res = await http
-          .get(
-            Uri.parse('$normalizedUrl/${ApiConstants.healthEndpoint}'),
-            headers: _authHeaders,
-          )
-          .timeout(const Duration(seconds: 5));
-
-      if (res.statusCode >= 200 && res.statusCode < 300) {
+      if (res.statusCode < 200 || res.statusCode >= 300) {
         return ServerAuthResult(
-          success: true,
+          success: false,
           statusCode: res.statusCode,
           baseUrl: normalizedUrl,
-          message: 'Connected to local server at $label',
+          message:
+              'Failed to verify device (HTTP ${res.statusCode}). Please try again.',
         );
       }
-    } catch (e) {
-      debugPrint('[CompanyAuth] health probe failed: $e');
-    }
 
-    return ServerAuthResult(
-      success: false,
-      baseUrl: normalizedUrl,
-      message:
-          'Could not reach $label. Verify the IP, port, and network connection.',
-    );
+      final dynamic decoded = jsonDecode(res.body);
+      final List<dynamic> deviceList = decoded is List
+          ? decoded
+          : (decoded is Map && decoded['data'] is List
+              ? decoded['data'] as List<dynamic>
+              : const []);
+
+      if (deviceList.isEmpty) {
+        return ServerAuthResult(
+          success: false,
+          deviceNotFound: true,
+          statusCode: res.statusCode,
+          baseUrl: normalizedUrl,
+          message:
+              'Device is not found. Please register IMEI ($trimmedImei) first.',
+        );
+      }
+
+      final firstDevice = deviceList.first is Map
+          ? Map<String, dynamic>.from(deviceList.first as Map)
+          : <String, dynamic>{};
+
+      // Best-effort fetch of optional KDS init data without blocking login.
+      final initData = await _tryInitDevice(
+        normalizedUrl: normalizedUrl,
+        imei: trimmedImei,
+        timeout: timeout,
+      );
+
+      return ServerAuthResult(
+        success: true,
+        statusCode: res.statusCode,
+        baseUrl: normalizedUrl,
+        initData: {
+          'device': firstDevice,
+          if (initData != null) 'init': initData,
+        },
+        message: 'Device verified successfully.',
+      );
+    } on TimeoutException {
+      return ServerAuthResult(
+        success: false,
+        baseUrl: normalizedUrl,
+        message: 'Timed out while verifying device IMEI on server.',
+      );
+    } catch (e) {
+      debugPrint('[CompanyAuth] verifyDeviceImeiExists error: $e');
+      return ServerAuthResult(
+        success: false,
+        baseUrl: normalizedUrl,
+        message: 'Could not verify device IMEI. Please try again.',
+      );
+    }
   }
 
   /// Calls `api/KDS/initKds?imei={imei}&oldOrderIds=-1` to optionally fetch

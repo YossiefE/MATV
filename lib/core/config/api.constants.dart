@@ -14,6 +14,12 @@ class ApiConstants {
   /// KDS/Device init endpoint used for company/device verification.
   static const String initKdsEndpoint = 'api/KDS/initKds';
 
+  /// Device lookup endpoint (checks if IMEI exists in company database).
+  static const String deviceDynamicEndpoint = 'api/Device/dynamic';
+
+  /// Default device preference ID matching `kds_v2` `AppConfig.PREFERENCE`.
+  static const int devicePreference = 561;
+
   /// Fallback offline health endpoint.
   static const String healthEndpoint = 'health';
 

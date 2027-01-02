@@ -183,6 +183,7 @@ class ServerConfigViewModel extends BaseViewModel {
         baseUrl: baseUrl,
         imei: _imei,
         displayLabel: displayLabel,
+        requireDeviceRegistered: false,
       );
       _lastProbeSuccess = result.success;
       _statusMessage = result.message;
@@ -214,7 +215,7 @@ class ServerConfigViewModel extends BaseViewModel {
 
     _isAuthenticating = true;
     _lastProbeSuccess = null;
-    _statusMessage = 'Authenticating with $displayLabel...';
+    _statusMessage = 'Verifying server and device IMEI at $displayLabel...';
     notifyListeners();
 
     try {
@@ -222,10 +223,11 @@ class ServerConfigViewModel extends BaseViewModel {
         baseUrl: baseUrl,
         imei: _imei,
         displayLabel: displayLabel,
+        requireDeviceRegistered: true,
       );
 
       if (!result.success) {
-        // Strict gate: never persist or navigate when authentication fails.
+        // Strict gate: never persist or navigate when server or IMEI check fails.
         _lastProbeSuccess = false;
         _statusMessage = result.message;
         return;
